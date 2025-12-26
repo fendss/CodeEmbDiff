@@ -1,0 +1,33 @@
+# 排除所有文件，只保留需要部署的文件
+*
+
+# 但保留这些文件用于 GitHub Pages
+!index.html
+!lmsys.json
+!us-patent.json
+!.gitignore
+!README.md
+
+# 排除 Python 相关文件
+*.py
+*.pyc
+__pycache__/
+*.bat
+
+# 排除分析结果文件
+analysis_*.md
+analysis_*.json
+
+# 排除子目录
+lmsys/
+us-patent/
+
+# 排除测试文件
+test.html
+server.py
+start_server.py
+
+# 排除部署相关文件
+deploy.md
+deploy.ps1
+

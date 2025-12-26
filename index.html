@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码可视化工具</title>
+    <!-- Prism.js 代码高亮 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* 首页样式 */
+        .home-page {
+            padding: 60px;
+            text-align: center;
+        }
+
+        .home-page h1 {
+            font-size: 48px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .home-page p {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 50px;
+        }
+
+        .choice-buttons {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .choice-btn {
+            flex: 1;
+            max-width: 400px;
+            padding: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .choice-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        .choice-btn.us-patent {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+
+        .choice-btn.us-patent:hover {
+            box-shadow: 0 15px 40px rgba(245, 87, 108, 0.6);
+        }
+
+        /* 详情页样式 */
+        .detail-page {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .detail-page.active {
+            display: flex;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header.us-patent {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .header h2 {
+            font-size: 28px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .node-selector {
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .node-selector select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .left-panel {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            border-right: 1px solid #e0e0e0;
+            background: #fafafa;
+        }
+
+        .right-panel {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .score-badge.us-patent {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .code-section, .plan-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .section-title-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .expand-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .expand-btn:hover {
+            background: #5568d3;
+        }
+
+        .code-section.collapsed .code-wrapper {
+            display: none;
+        }
+
+        .code-section.collapsed .code-header {
+            cursor: pointer;
+        }
+
+        .code-header {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* IDE级别的代码显示 */
+        .code-container {
+            background: #1e1e1e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .code-header {
+            background: #252526;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .code-header-left {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .code-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .code-dot.red { background: #ff5f56; }
+        .code-dot.yellow { background: #ffbd2e; }
+        .code-dot.green { background: #27c93f; }
+
+        .code-filename {
+            color: #cccccc;
+            font-size: 13px;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+        }
+
+        .code-wrapper {
+            position: relative;
+            max-height: 600px;
+            overflow: auto;
+        }
+
+        .code-block {
+            margin: 0;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+
+        /* Prism.js 主题覆盖 */
+        .code-block pre {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+        }
+
+        .code-block code {
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .plan-block {
+            background: #f0f7ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            line-height: 1.8;
+            color: #333;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* 右侧相似节点 - 按钮切换方式 */
+        .similar-nodes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .similar-nodes-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .similar-node-tab {
+            padding: 10px 15px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            white-space: nowrap;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 150px;
+        }
+
+        .similar-node-tab:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .similar-node-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .similar-node-tab.us-patent.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .tab-node-id {
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .tab-metrics {
+            display: flex;
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        .tab-metric {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tab-metric-label {
+            opacity: 0.8;
+        }
+
+        .tab-metric-value {
+            font-weight: bold;
+        }
+
+        .similar-node-content-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .similar-node-content {
+            display: none;
+        }
+
+        .similar-node-content.active {
+            display: block;
+        }
+
+        .similar-node-view {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .node-view-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .node-view-id {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .node-view-metrics {
+            display: flex;
+            gap: 20px;
+        }
+
+        .node-view-metric {
+            text-align: center;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .node-view-metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .node-view-metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .node-view-metric-value.similarity {
+            color: #28a745;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #666;
+        }
+
+        .error {
+            text-align: center;
+            padding: 50px;
+            color: #dc3545;
+            font-size: 18px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #999;
+            font-size: 16px;
+        }
+
+        /* 全屏代码比较模态框 */
+        .code-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1e1e1e;
+            z-index: 10000;
+            flex-direction: column;
+        }
+
+        .code-modal.active {
+            display: flex;
+        }
+
+        .modal-header {
+            background: #252526;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3e3e42;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .modal-title-left, .modal-title-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-filename {
+            color: #cccccc;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 13px;
+        }
+
+        .modal-close {
+            background: #ff5f56;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        .modal-close:hover {
+            background: #e04a42;
+        }
+
+        .modal-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            gap: 1px;
+            background: #252526;
+        }
+
+        .modal-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1e1e1e;
+            overflow: hidden;
+        }
+
+        .modal-code-wrapper {
+            flex: 1;
+            overflow: auto;
+            padding: 0;
+            margin: 0;
+        }
+
+        .modal-code-block {
+            margin: 0;
+            padding: 20px;
+            background: transparent;
+            color: #d4d4d4;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100%;
+        }
+
+        .modal-code-block pre {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+        }
+
+        .modal-code-block code {
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div class="container">
+        <div class="home-page" id="homePage">
+            <h1>代码可视化工具</h1>
+            <p>选择要查看的数据集</p>
+            <div class="choice-buttons">
+                <button class="choice-btn" onclick="loadDataset('lmsys')">
+                    <div>LMSYS</div>
+                </button>
+                <button class="choice-btn us-patent" onclick="loadDataset('us-patent')">
+                    <div>US-PATENT</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 详情页 -->
+        <div class="detail-page" id="detailPage">
+            <div class="header" id="header">
+                <h2 id="headerTitle">LMSYS 数据集</h2>
+                <button class="back-btn" onclick="goHome()">返回首页</button>
+            </div>
+            <div class="node-selector">
+                <select id="nodeSelector" onchange="loadNode()">
+                    <option value="">加载中...</option>
+                </select>
+            </div>
+            <div class="content-area">
+                <div class="left-panel">
+                    <div class="panel-title">
+                        当前节点
+                        <span class="score-badge" id="currentScore">-</span>
+                    </div>
+                    <div class="code-section collapsed" id="currentCodeSection">
+                        <div class="section-title">
+                            <div class="section-title-left">
+                                <span>📝 代码</span>
+                            </div>
+                            <button class="expand-btn" onclick="expandCode('current')">展开</button>
+                        </div>
+                        <div class="code-container">
+                            <div class="code-header" onclick="openCodeModal('current')">
+                                <div class="code-header-left">
+                                    <div class="code-dot red"></div>
+                                    <div class="code-dot yellow"></div>
+                                    <div class="code-dot green"></div>
+                                    <div class="code-filename" id="codeFilename">code.py</div>
+                                </div>
+                            </div>
+                            <div class="code-wrapper">
+                                <pre class="code-block"><code id="currentCode" class="language-python">加载中...</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-section">
+                        <div class="section-title">📋 计划</div>
+                        <div class="plan-block" id="currentPlan">加载中...</div>
+                    </div>
+                </div>
+                <div class="right-panel">
+                    <div class="panel-title">相似节点</div>
+                    <div class="similar-nodes-tabs" id="similarNodesTabs"></div>
+                    <div class="similar-node-content-wrapper" id="similarNodeContentWrapper">
+                        <div class="empty-state">请从上方选择一个相似节点查看详情</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全屏代码比较模态框 -->
+    <div class="code-modal" id="codeModal">
+        <div class="modal-header">
+            <div class="modal-title">
+                <div class="modal-title-left">
+                    <div class="code-dot red"></div>
+                    <div class="code-dot yellow"></div>
+                    <div class="code-dot green"></div>
+                    <span class="modal-filename">当前节点</span>
+                </div>
+                <span style="color: #666;">|</span>
+                <div class="modal-title-right">
+                    <div class="code-dot red"></div>
+                    <div class="code-dot yellow"></div>
+                    <div class="code-dot green"></div>
+                    <span class="modal-filename">相似节点</span>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeCodeModal()">关闭 (ESC)</button>
+        </div>
+        <div class="modal-content">
+            <div class="modal-panel" id="modalLeftPanel"></div>
+            <div class="modal-panel" id="modalRightPanel"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentDataset = null;
+        let currentData = null;
+        let currentSimilarNodes = [];
+
+        async function loadDataset(datasetName) {
+            currentDataset = datasetName;
+            const fileName = datasetName === 'lmsys' ? 'lmsys.json' : 'us-patent.json';
+            
+            // 显示详情页
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('detailPage').classList.add('active');
+            
+            // 更新标题
+            const header = document.getElementById('header');
+            const headerTitle = document.getElementById('headerTitle');
+            headerTitle.textContent = datasetName === 'lmsys' ? 'LMSYS 数据集' : 'US-PATENT 数据集';
+            
+            if (datasetName === 'us-patent') {
+                header.classList.add('us-patent');
+            } else {
+                header.classList.remove('us-patent');
+            }
+
+            try {
+                // 加载JSON数据
+                const response = await fetch(fileName);
+                if (!response.ok) {
+                    throw new Error(`无法加载文件: ${fileName}`);
+                }
+                currentData = await response.json();
+
+                // 填充节点选择器
+                const selector = document.getElementById('nodeSelector');
+                selector.innerHTML = '';
+                currentData.forEach((node, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = `${node.current_node} (score: ${node.score})`;
+                    selector.appendChild(option);
+                });
+
+                // 加载第一个节点
+                if (currentData.length > 0) {
+                    loadNode();
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                document.getElementById('currentCode').textContent = '加载失败: ' + error.message;
+                document.getElementById('currentPlan').textContent = '加载失败: ' + error.message;
+                document.getElementById('similarNodesTabs').innerHTML = `<div class="error">加载失败: ${error.message}</div>`;
+            }
+        }
+
+        function loadNode() {
+            const selector = document.getElementById('nodeSelector');
+            const index = parseInt(selector.value);
+            
+            if (isNaN(index) || !currentData || index < 0 || index >= currentData.length) {
+                return;
+            }
+
+            const node = currentData[index];
+
+            // 更新当前节点信息
+            const scoreBadge = document.getElementById('currentScore');
+            scoreBadge.textContent = node.score || 'N/A';
+            if (currentDataset === 'us-patent') {
+                scoreBadge.classList.add('us-patent');
+            } else {
+                scoreBadge.classList.remove('us-patent');
+            }
+
+            // 更新代码文件名
+            document.getElementById('codeFilename').textContent = node.current_node || 'code.py';
+
+            // 更新代码（使用Prism高亮）
+            const codeElement = document.getElementById('currentCode');
+            if (node.code) {
+                codeElement.textContent = node.code;
+                // 重新高亮代码
+                Prism.highlightElement(codeElement);
+            } else {
+                codeElement.textContent = '无代码数据';
+            }
+
+            // 更新计划
+            if (node.plan) {
+                document.getElementById('currentPlan').textContent = node.plan;
+            } else {
+                document.getElementById('currentPlan').textContent = '无计划数据';
+            }
+
+            // 更新相似节点
+            currentSimilarNodes = node.close || [];
+            renderSimilarNodes();
+        }
+
+        function renderSimilarNodes() {
+            const tabsContainer = document.getElementById('similarNodesTabs');
+            const contentWrapper = document.getElementById('similarNodeContentWrapper');
+            
+            if (currentSimilarNodes.length === 0) {
+                tabsContainer.innerHTML = '<div class="empty-state">无相似节点数据</div>';
+                contentWrapper.innerHTML = '<div class="empty-state">无相似节点数据</div>';
+                return;
+            }
+
+            // 清空
+            tabsContainer.innerHTML = '';
+            contentWrapper.innerHTML = '';
+
+            // 创建标签页
+            currentSimilarNodes.forEach((similarNode, index) => {
+                // 创建标签按钮
+                const tab = document.createElement('div');
+                tab.className = 'similar-node-tab';
+                if (currentDataset === 'us-patent') {
+                    tab.classList.add('us-patent');
+                }
+                if (index === 0) {
+                    tab.classList.add('active');
+                }
+                tab.onclick = () => showSimilarNode(index);
+                
+                tab.innerHTML = `
+                    <div class="tab-node-id">${similarNode.node_id || '未知节点'}</div>
+                    <div class="tab-metrics">
+                        <div class="tab-metric">
+                            <div class="tab-metric-label">相似度</div>
+                            <div class="tab-metric-value">${(similarNode.similarity * 100).toFixed(1)}%</div>
+                        </div>
+                        <div class="tab-metric">
+                            <div class="tab-metric-label">分数</div>
+                            <div class="tab-metric-value">${similarNode.score || 'N/A'}</div>
+                        </div>
+                    </div>
+                `;
+                tabsContainer.appendChild(tab);
+            });
+
+            // 显示第一个节点
+            showSimilarNode(0);
+        }
+
+        function showSimilarNode(index) {
+            const contentWrapper = document.getElementById('similarNodeContentWrapper');
+            
+            if (index < 0 || index >= currentSimilarNodes.length) {
+                contentWrapper.innerHTML = '<div class="empty-state">无效的节点索引</div>';
+                return;
+            }
+
+            const similarNode = currentSimilarNodes[index];
+            const codeText = similarNode.code || '无代码数据';
+            const planText = similarNode.plan || '无计划数据';
+
+            // 更新标签页状态
+            const tabs = document.querySelectorAll('.similar-node-tab');
+            tabs.forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+
+            // 直接设置内容
+            contentWrapper.innerHTML = `
+                <div class="similar-node-view">
+                    <div class="node-view-header">
+                        <div class="node-view-id">${similarNode.node_id || '未知节点'}</div>
+                        <div class="node-view-metrics">
+                            <div class="node-view-metric">
+                                <div class="node-view-metric-label">相似度</div>
+                                <div class="node-view-metric-value similarity">${(similarNode.similarity * 100).toFixed(2)}%</div>
+                            </div>
+                            <div class="node-view-metric">
+                                <div class="node-view-metric-label">分数</div>
+                                <div class="node-view-metric-value">${similarNode.score || 'N/A'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="code-section collapsed" id="similarCodeSection">
+                        <div class="section-title">
+                            <div class="section-title-left">
+                                <span>📝 代码</span>
+                            </div>
+                            <button class="expand-btn" onclick="expandCode('similar')">展开</button>
+                        </div>
+                        <div class="code-container">
+                            <div class="code-header" onclick="openCodeModal('similar')">
+                                <div class="code-header-left">
+                                    <div class="code-dot red"></div>
+                                    <div class="code-dot yellow"></div>
+                                    <div class="code-dot green"></div>
+                                    <div class="code-filename">${similarNode.node_id || 'code.py'}</div>
+                                </div>
+                            </div>
+                            <div class="code-wrapper">
+                                <pre class="code-block"><code class="language-python" id="similarCode">${escapeHtml(codeText)}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="plan-section">
+                        <div class="section-title">📋 计划</div>
+                        <div class="plan-block">${escapeHtml(planText)}</div>
+                    </div>
+                </div>
+            `;
+
+            // 高亮代码
+            setTimeout(() => {
+                const codeElement = contentWrapper.querySelector('code.language-python');
+                if (codeElement && codeText !== '无代码数据') {
+                    Prism.highlightElement(codeElement);
+                }
+            }, 100);
+        }
+
+        function expandCode(type) {
+            const section = type === 'current' 
+                ? document.getElementById('currentCodeSection')
+                : document.getElementById('similarCodeSection');
+            const btn = event.target;
+            
+            if (section.classList.contains('collapsed')) {
+                section.classList.remove('collapsed');
+                btn.textContent = '收起';
+            } else {
+                section.classList.add('collapsed');
+                btn.textContent = '展开';
+            }
+        }
+
+        function openCodeModal(type) {
+            const modal = document.getElementById('codeModal');
+            const modalTitle = document.querySelector('.modal-title');
+            const leftPanel = document.getElementById('modalLeftPanel');
+            const rightPanel = document.getElementById('modalRightPanel');
+            
+            // 获取当前节点代码
+            const currentCode = document.getElementById('currentCode').textContent;
+            const currentFilename = document.getElementById('codeFilename').textContent;
+            
+            // 获取相似节点代码
+            let similarCode = '';
+            let similarFilename = '';
+            const similarCodeElement = document.getElementById('similarCode');
+            if (similarCodeElement) {
+                similarCode = similarCodeElement.textContent;
+                const similarSection = document.getElementById('similarCodeSection');
+                if (similarSection) {
+                    const filenameEl = similarSection.querySelector('.code-filename');
+                    if (filenameEl) {
+                        similarFilename = filenameEl.textContent;
+                    }
+                }
+            }
+            
+            // 更新标题
+            modalTitle.innerHTML = `
+                <div class="modal-title-left">
+                    <div class="code-dot red"></div>
+                    <div class="code-dot yellow"></div>
+                    <div class="code-dot green"></div>
+                    <span class="modal-filename">${currentFilename}</span>
+                </div>
+                <span style="color: #666;">|</span>
+                <div class="modal-title-right">
+                    <div class="code-dot red"></div>
+                    <div class="code-dot yellow"></div>
+                    <div class="code-dot green"></div>
+                    <span class="modal-filename">${similarFilename || '相似节点'}</span>
+                </div>
+            `;
+            
+            // 设置左侧（当前节点）- 纯代码
+            leftPanel.innerHTML = `
+                <div class="modal-code-wrapper">
+                    <pre class="modal-code-block"><code class="language-python">${escapeHtml(currentCode)}</code></pre>
+                </div>
+            `;
+            
+            // 设置右侧（相似节点）- 纯代码
+            if (similarCode) {
+                rightPanel.innerHTML = `
+                    <div class="modal-code-wrapper">
+                        <pre class="modal-code-block"><code class="language-python">${escapeHtml(similarCode)}</code></pre>
+                    </div>
+                `;
+            } else {
+                rightPanel.innerHTML = `
+                    <div class="modal-code-wrapper">
+                        <div style="padding: 50px; text-align: center; color: #999; font-size: 16px;">
+                            请先选择一个相似节点
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 高亮代码
+            setTimeout(() => {
+                const codes = modal.querySelectorAll('code.language-python');
+                codes.forEach(code => {
+                    Prism.highlightElement(code);
+                });
+            }, 100);
+            
+            modal.classList.add('active');
+        }
+
+        function closeCodeModal() {
+            document.getElementById('codeModal').classList.remove('active');
+        }
+
+        // HTML转义函数
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+
+        function goHome() {
+            document.getElementById('homePage').style.display = 'block';
+            document.getElementById('detailPage').classList.remove('active');
+            closeCodeModal();
+            currentDataset = null;
+            currentData = null;
+            currentSimilarNodes = [];
+        }
+
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeCodeModal();
+            }
+        });
+    </script>
+</body>
+</html>
